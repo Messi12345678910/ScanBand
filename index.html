@@ -906,17 +906,32 @@
     })();
   </script>
 
-  <!-- GA4: fire begin_checkout once per click on a Stripe checkout link (no purchase event) -->
+  <!-- GA4: fire begin_checkout once per checkout-link click; navigate after the event is sent (no purchase event) -->
   <script>
     (function () {
       document.addEventListener('click', function (e) {
         var link = e.target.closest('a[href*="buy.stripe.com"]');
         if (!link) return;
         if (typeof gtag !== 'function') return;
-        gtag('event', 'begin_checkout', {
-          currency: 'USD',
-          items: [{ item_id: 'scanband', item_name: 'ScanBand' }]
-        });
+
+        var params = { currency: 'USD', items: [{ item_id: 'scanband', item_name: 'ScanBand' }] };
+
+        // Modified / new-tab clicks don't unload this page, so just send normally.
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey ||
+            e.shiftKey || e.altKey || link.target === '_blank') {
+          gtag('event', 'begin_checkout', params);
+          return;
+        }
+
+        // Normal click: hold navigation until GA confirms the event was sent.
+        e.preventDefault();
+        var url = link.href;
+        var navigated = false;
+        function go() { if (navigated) return; navigated = true; window.location.href = url; }
+
+        params.event_callback = go;
+        gtag('event', 'begin_checkout', params);
+        setTimeout(go, 800); // safety net if GA is slow or blocked
       });
     })();
   </script>
