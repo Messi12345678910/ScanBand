@@ -906,6 +906,20 @@
     })();
   </script>
 
+  <!-- GA4: fire begin_checkout once per click on a Stripe checkout link (no purchase event) -->
+  <script>
+    (function () {
+      document.addEventListener('click', function (e) {
+        var link = e.target.closest('a[href*="buy.stripe.com"]');
+        if (!link) return;
+        if (typeof gtag !== 'function') return;
+        gtag('event', 'begin_checkout', {
+          currency: 'USD',
+          items: [{ item_id: 'scanband', item_name: 'ScanBand' }]
+        });
+      });
+    })();
+  </script>
 
 </body>
 
